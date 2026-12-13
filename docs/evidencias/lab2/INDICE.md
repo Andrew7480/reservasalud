@@ -12,3 +12,4 @@
 | E7b | Prueba de inyección SQL en verde tras la consulta parametrizada | [E7b_20261213T165424Z.txt](E7b_20261213T165424Z.txt) | `90284ce` |  |
 | E6 | Suite de caracterización completa en verde | [E6_20261213T165431Z.txt](E6_20261213T165431Z.txt) | `90284ce` |  |
 | E8 | Revisión de código realizada por IA sobre servicio_citas.py | [E8_revision-ia.md](E8_revision-ia.md) | `90284ce` |  |
+| E9 | Refactorización por pasos y caracterización en verde sin el servicio heredado | [E9_20261213T183407Z.txt](E9_20261213T183407Z.txt) | `e6e7dfc` |  |
