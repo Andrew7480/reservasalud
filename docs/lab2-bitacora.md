@@ -202,6 +202,16 @@ A partir del diagnóstico de la Parte C y del estándar ISO/IEC 25010, se establ
 
 * **Limitación de testabilidad (regla de las 24 horas):** `ServicioCitas.cancelar` compara `fila.inicio - datetime.now() < timedelta(hours=24)` usando directamente el reloj del sistema (`datetime.now()`). Intentar probar este caso ahora con citas reales en la API produciría una **prueba no determinista**: para estar a menos de 24 horas, la cita tendría que ser mañana, pero mañana puede caer en fin de semana (rechazado por la validación de reserva) o ejecutarse después de las 19:30 (fuera de horario). En la Parte G inyectaremos un puerto `Reloj` (`RelojFijo` en pruebas unitarias) para probar esta regla con total determinismo a cualquier hora.
 
+### 4. Comparación entre la revisión estructural y la de la IA (Paso F.3)
+
+* **¿Qué encontramos nosotros que la IA no vio?**
+  La violación de **OCP / dos fuentes de verdad** entre el diccionario `DURACIONES` definido en la línea 15 (`{"cardiologia": 45, "dermatologia": 30, "medicina_general": 30}`) y el `if esp == "cardiologia": 45 else: 30` codificado a fuego dentro de `ServicioCitas.reservar`. La IA mencionó los números `30` y `45` de pasada como «números mágicos», pero no advirtió que duplican una tabla de configuración ya existente en el mismo módulo.
+* **¿Qué vio la IA que nosotros no?**
+  Detectó tres detalles técnicos valiosos que no habíamos recogido en nuestra tabla inicial: (1) el patrón de consulta **N+1** en `historial` al consultar `profesionales` dentro del bucle `for f in filas:`, (2) la posible **fuga de socket SMTP** al no usar `with smtplib.SMTP(...)`, y (3) el riesgo **CWE-259** de dejar credenciales por defecto en el fallback de `os.environ.get("DATABASE_URL", ...)` .
+* **¿Detectó la inyección SQL?**
+  **No**, porque en el momento de ejecutar la revisión (Paso F.3) ya habíamos aplicado el parche de consulta parametrizada. La IA confirmó indirectamente que la consulta actual es segura y solo señaló el N+1.
+* **¿Cuánto tiempo nos habría costado comprobar todas sus afirmaciones si no tuviéramos las pruebas de caracterización?**
+  Sin las 34 pruebas de caracterización, verificar si sus propuestas (especialmente cambiar la consulta de disponibilidad a `inicio < :fin AND fin > :inicio`, extraer excepciones HTTP o sustituir el N+1 por un `JOIN`) rompían el contrato actual habría requerido entre 45 y 60 minutos de pruebas manuales con `curl` y Mailpit por cada cambio. Con la suite de caracterización en marcha, comprobar cualquier hipótesis toma menos de 2 segundos y evita introducir cambios de comportamiento no autorizados antes de tiempo.
 
 ## Sesión 3 (Partes G y H)
 
