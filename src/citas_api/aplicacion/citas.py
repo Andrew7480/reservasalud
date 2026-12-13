@@ -5,7 +5,6 @@ from citas_api.dominio.errores import CitaNoEncontrada, SinDisponibilidad
 from citas_api.dominio.modelos import (
     Cita,
     comprobar_cancelable,
-    normalizar_telefono,
     validar_solicitud,
 )
 from citas_api.dominio.puertos import Notificador, Reloj, RepositorioCitas
@@ -54,7 +53,8 @@ class CancelarCita:
         self._notificador.enviar(
             cita.telefono,
             "Cita cancelada",
-            f"ReservaSalud: se ha cancelado su cita de {cita.especialidad} del {cita.inicio:%d/%m/%Y}"
+            "ReservaSalud: se ha cancelado su cita de "
+            f"{cita.especialidad} del {cita.inicio:%d/%m/%Y}"
             f" a las {cita.inicio:%H:%M}. Ref. {cita_id}",
         )
 

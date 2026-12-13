@@ -1,6 +1,7 @@
 """Adaptador de persistencia con SQLAlchemy Core sobre PostgreSQL."""
 
 from dataclasses import replace
+
 from sqlalchemy import Engine, text
 
 from citas_api.dominio.modelos import Cita, Profesional
