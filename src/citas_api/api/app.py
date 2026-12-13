@@ -63,7 +63,7 @@ def dependencias_de_produccion() -> Dependencias:
 
     url = os.environ.get(
         "DATABASE_URL",
-        "postgresql+psycopg://reservasalud:reservasalud@localhost:15432/reservasalud",
+        "postgresql+psycopg://reservasalud@localhost:15432/reservasalud",
     )
     repo = RepositorioCitasSQL(create_engine(url))
     repo.crear_esquema()
