@@ -181,6 +181,27 @@ A partir del diagnóstico de la Parte C y del estándar ISO/IEC 25010, se establ
 | **RC-5** | **Fiabilidad** · Madurez y Tolerancia a fallos | **100 %** de las pruebas automáticas (unitarias, arquitectura y caracterización) pasando en cada cambio y **0** *bugs* abiertos en SonarQube. | `pytest` en **G0** y **G1**; SonarQube Cloud en **G2**. |
 | **RC-6** | **Mantenibilidad** · Capacidad de ser probado (*Testability*) | Cobertura de líneas en la capa de `dominio` **$\ge 85\%$** (y $\ge 80\%$ en código nuevo), con el reloj desacoplado mediante puerto `Reloj`. | `pytest --cov` en **G1**; SonarQube Cloud en **G2**. |
 
+### 2. Partición de equivalencia y valores límite del horario (Paso E.3)
+
+| Clase de equivalencia de la hora de inicio | ¿Válida o no válida? | Representante elegido |
+| :--- | :--- | :--- |
+| Antes de la apertura | No válida (422) | `07:30` |
+| Dentro del horario, en múltiplos de 15 minutos | Válida (201) | `12:00` |
+| Después del último inicio permitido | No válida (422) | `20:00` |
+| Minuto que no es múltiplo de 15 | No válida (422) | `10:07` |
+| Sábado o domingo | No válida (422) | Sábado a las `10:00` y domingo a las `10:00` |
+
+| Límite | Valor justo debajo | Valor en el límite | Valor justo encima |
+| :--- | :--- | :--- | :--- |
+| Apertura (`08:00`), con paso de 15 min | `07:45` (422, no válida) | `08:00` (201, válida — usa `<`, no `<=`) | `08:15` (201, válida) |
+| Último inicio (`19:30`), con paso de 15 min | `19:15` (201, válida) | `19:30` (201, válida — usa `>`, no `>=`) | `19:45` (422, no válida) |
+
+* **Pregunta incómoda (cardiología a las `19:30`):** La API **sí la acepta** (`201`) y fija `fin` a las **`20:15`** (45 minutos después), porque la validación solo comprueba `inicio.time() > time(19, 30)` sin verificar que la consulta termine dentro del horario de apertura.
+
+### 3. Cancelación, historial y por qué no se prueba aún la regla de las 24 horas (Paso E.4 )
+
+* **Limitación de testabilidad (regla de las 24 horas):** `ServicioCitas.cancelar` compara `fila.inicio - datetime.now() < timedelta(hours=24)` usando directamente el reloj del sistema (`datetime.now()`). Intentar probar este caso ahora con citas reales en la API produciría una **prueba no determinista**: para estar a menos de 24 horas, la cita tendría que ser mañana, pero mañana puede caer en fin de semana (rechazado por la validación de reserva) o ejecutarse después de las 19:30 (fuera de horario). En la Parte G inyectaremos un puerto `Reloj` (`RelojFijo` en pruebas unitarias) para probar esta regla con total determinismo a cualquier hora.
+
 
 ## Sesión 3 (Partes G y H)
 
