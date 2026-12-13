@@ -108,12 +108,8 @@ def test_cita_solapada_a_las_10_15_se_asigna_al_mismo_profesional_que_a_las_10_0
     inicio_10_00 = dia_laborable(hora=10, minuto=0).isoformat()
     inicio_10_15 = dia_laborable(hora=10, minuto=15).isoformat()
 
-    r1 = cliente.post(
-        "/citas", json=solicitud(especialidad="cardiologia", inicio=inicio_10_00)
-    )
-    r2 = cliente.post(
-        "/citas", json=solicitud(especialidad="cardiologia", inicio=inicio_10_15)
-    )
+    r1 = cliente.post("/citas", json=solicitud(especialidad="cardiologia", inicio=inicio_10_00))
+    r2 = cliente.post("/citas", json=solicitud(especialidad="cardiologia", inicio=inicio_10_15))
 
     assert r1.status_code == 201
     assert r1.json()["profesional"] == "Dra. Lucía Ferrer"

@@ -42,21 +42,24 @@ A continuación se detallan los hallazgos agrupados por severidad y categoría:
 from abc import ABC, abstractmethod
 from datetime import datetime
 
+
 class Reloj(ABC):
     @abstractmethod
     def ahora(self) -> datetime:
         pass
+
 
 # Adaptador de producción
 class RelojSistema(Reloj):
     def ahora(self) -> datetime:
         return datetime.now()
 
+
 # Doble para pruebas unitarias
 class RelojFijo(Reloj):
     def __init__(self, fecha_fija: datetime):
         self._fecha_fija = fecha_fija
-        
+
     def ahora(self) -> datetime:
         return self._fecha_fija
 ```
@@ -92,9 +95,17 @@ WHERE profesional_id = :p
 * **Propuesta de cambio:** Definir excepciones de dominio puras y traducirlas a HTTP en los routers de la API (`main.py`):
 ```python
 # dominio/excepciones.py
-class CitaError(Exception): pass
-class EspecialidadDesconocidaError(CitaError): pass
-class SinProfesionalesDisponiblesError(CitaError): pass
+class CitaError(Exception):
+    pass
+
+
+class EspecialidadDesconocidaError(CitaError):
+    pass
+
+
+class SinProfesionalesDisponiblesError(CitaError):
+    pass
+
 
 # En main.py (API Layer)
 try:

@@ -215,4 +215,47 @@ A partir del diagnóstico de la Parte C y del estándar ISO/IEC 25010, se establ
 
 ## Sesión 3 (Partes G y H)
 
+## Parte G · Refactorización a arquitectura hexagonal
+
+### Paso G.2 — El dominio: errores, modelos y puertos
+
+* **¿Qué tres «flechas rojas» de nuestro mapa de la Parte B se han convertido en puertos?**
+    1. **Persistencia en PostgreSQL (`SQLAlchemy` / `create_engine`)** $\rightarrow$ puerto **`RepositorioCitas`**: abstrae la consulta de profesionales por especialidad, la comprobación de disponibilidad, el guardado/actualización de citas y la lectura del historial por teléfono, eliminando las consultas SQL directas desde la lógica de negocio.
+    2. **Pasarela de avisos SMS (`smtplib.SMTP` / `EmailMessage`)** $\rightarrow$ puerto **`NotificadorSms`**: desacopla la construcción y el envío de notificaciones (confirmación y cancelación de cita) del protocolo SMTP y de la red.
+    3. **Reloj del sistema (`datetime.now()`)** $\rightarrow$ puerto **`Reloj`**: encapsula la obtención de la fecha y hora actual (`ahora() -> datetime`), evitando que el dominio dependa directamente del estado global del sistema operativo.
+
+* **¿Por qué el reloj es un puerto y no una simple llamada a `datetime.now()`?**
+  Porque `datetime.now()` es una dependencia implícita y no determinista con el exterior (el reloj del sistema operativo). Si el dominio lo invoca directamente:
+    1. **Imposibilita las pruebas unitarias deterministas:** reglas como impedir reservas en el pasado o exigir al menos **24 horas de antelación** para cancelar (que en la Parte E quedó sin poder probarse de forma fiable) pasan a depender de la hora real en que se ejecute `pytest`, provocando pruebas frágiles (*flaky*) o lentas.
+    2. **Viola el Principio de Inversión de Dependencias (DIP):** al convertirlo en el puerto `Reloj`, en producción se inyecta `RelojSistema` (que delega en `datetime.now()`) y en las pruebas unitarias se inyecta un `RelojFijo` con una hora controlada, permitiendo verificar en milisegundos los valores límite exactos (p. ej., 23 h 59 min frente a 24 h 00 min) sin tocar la lógica del dominio.
+
+### Paso G.8 — Medición y cálculo: tiempo y determinismo de la suite
+
+1. **Pregunta.** Cuando `citas-api` tenga 400 pruebas, ¿cuánto tardará la suite si todas fueran como las de caracterización y cuánto si el 90 % fueran unitarias?
+
+2. **Datos.**
+    * `tc` = 62,0 ms/prueba (media de 5 ejecuciones de las 34 pruebas de caracterización: 2,107 s).
+    * `tu` = 1,2 ms/prueba (media de 5 ejecuciones de las 7 pruebas unitarias: 0,008 s).
+    * `N` = 400 pruebas.
+    * `f` = 0,9 (fracción unitaria de la pirámide; `1 - f` = 0,1 de integración/caracterización).
+
+3. **Fórmula.**
+    * `T_todas = N × tc`
+    * `T_piramide = (f × N × tu) + ((1 - f) × N × tc)`
+
+4. **Sustitución.**
+    * `T_todas` = 400 × 62,0 ms = 24 800 ms = **24,8 s**
+    * `T_piramide` = (0,9 × 400 × 1,2 ms) + (0,1 × 400 × 62,0 ms) = 432 ms + 2 480 ms = 2 912 ms = **2,912 s**
+    * `Cociente` = 24,8 s / 2,912 s ≈ **8,52x** (la suite piramidal es 8,52 veces más rápida, ahorrando un 88,3 % del tiempo total).
+
+5. **Comprobación de sentido.**
+    * Si `f = 0`, `T_piramide` = 0 + (1 × 400 × 62,0 ms) = `T_todas` = 24,8 s.
+    * Si `f = 1`, `T_piramide` = 400 × 1,2 ms = 0,48 s.
+    * El cociente obtenido (8,52) cumple `1 <= 8,52 <= (tc / tu)` = `62,0 / 1,2` ≈ 51,67.
+
+6. **Interpretación y decisión.**
+    * **Requisito de capacidad para ser probado (Parte D):** Se cumple por completo. Las pruebas unitarias se ejecutan en **0,008 s** (1,2 ms/prueba) sin depender de Docker, PostgreSQL ni Mailpit (verificado en la evidencia `E10b` con todos los contenedores de ReservaSalud detenidos), garantizando feedback inmediato en cada commit y en los pipelines de CI.
+    * **Determinismo de la prueba de las 24 horas:** Ahora es **100 % determinista**. Al inyectar el doble `RelojFijo` a través del puerto `Reloj`, la regla de antelación mínima de 24 horas para cancelar se verifica en los valores límite exactos (24 h 00 min permitida frente a 23 h 59 min rechazada) sin depender de la hora real del sistema operativo ni provocar falsos fallos (*flaky tests*).
+
+
 ## Sesión 4 (Partes I y J)
