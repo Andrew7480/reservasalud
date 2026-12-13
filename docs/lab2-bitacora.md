@@ -258,4 +258,13 @@ A partir del diagnóstico de la Parte C y del estándar ISO/IEC 25010, se establ
     * **Determinismo de la prueba de las 24 horas:** Ahora es **100 % determinista**. Al inyectar el doble `RelojFijo` a través del puerto `Reloj`, la regla de antelación mínima de 24 horas para cancelar se verifica en los valores límite exactos (24 h 00 min permitida frente a 23 h 59 min rechazada) sin depender de la hora real del sistema operativo ni provocar falsos fallos (*flaky tests*).
 
 
+### E11 — Contratos de arquitectura con `import-linter`
+
+* **¿Por qué se rompe también el contrato de los casos de uso si no hemos tocado `aplicacion/`?**
+  Porque las importaciones en Python son **transitivas** y `import-linter` evalúa el grafo completo de dependencias, no solo los `import` directos de cada fichero. Como `citas_api.aplicacion.citas` importa a `citas_api.dominio.modelos` (en la línea 5), al añadir `import smtplib` y `import sqlalchemy` dentro de `dominio/modelos.py`, la capa de aplicación pasa a arrastrar indirectamente (`aplicacion.citas -> dominio.modelos -> smtplib / sqlalchemy`) esas dependencias prohibidas en tiempo de carga del módulo.
+
+* **¿Qué nos dice eso sobre las dependencias transitivas?**
+  Que la pureza de las capas interiores del hexágono (`dominio`) es la base estructural de todo el sistema: si el núcleo se acopla a una librería de infraestructura o framework, **contamina automáticamente a todas las capas que dependen de él** (`aplicacion` y los tests unitarios), anulando el aislamiento aunque no se haya modificado ni una sola línea fuera del dominio. Contar con contratos automáticos (`import-linter`) en CI detecta esa fuga en segundos antes de que se propague.
+
+
 ## Sesión 4 (Partes I y J)
