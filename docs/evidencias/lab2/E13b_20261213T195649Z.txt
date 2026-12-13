@@ -1,0 +1,11 @@
+== EVIDENCIA E13b · alumno=E008 · repo=Andrew7480/reservasalud · rama=ci/gates-g0-g2 · commit=0ca6cf2 · hora=2026-12-13T19:56:49Z
+== QUÉ DEMUESTRA: G1 y G2 en verde: cuatro checks superados
+== ORDEN: gh pr checks
+
+G1 · Build, estilo, arquitectura y pruebas	pass	33s	https://github.com/Andrew7480/reservasalud/actions/runs/49156079017/job/151213821017	
+G1 · SAST (Semgrep)	pass	25s	https://github.com/Andrew7480/reservasalud/actions/runs/49156079017/job/151213820639	
+G1 · SCA (Trivy)	pass	18s	https://github.com/Andrew7480/reservasalud/actions/runs/49156079017/job/151213820978	
+G2 · SonarQube Cloud (Sonar way)	pass	54s	https://github.com/Andrew7480/reservasalud/actions/runs/49156079017/job/151214015571	
+SonarCloud Code Analysis	pass	27s	https://sonarcloud.io/dashboard?id=Andrew7480_reservasalud&pullRequest=16	
+
+== CÓDIGO DE SALIDA: 0

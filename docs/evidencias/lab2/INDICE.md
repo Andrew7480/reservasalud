@@ -17,3 +17,5 @@
 | E10b | Pruebas unitarias en verde con ReservaSalud parado | [E10b_20261213T184630Z.txt](E10b_20261213T184630Z.txt) | `872cb3b` |  |
 | E11a | Prueba de fuego: dos contratos rotos | [E11a_20261213T190650Z.txt](E11a_20261213T190650Z.txt) | `6df54fc` |  |
 | E11b | Tres contratos de arquitectura cumplidos | [E11b_20261213T190738Z.txt](E11b_20261213T190738Z.txt) | `6df54fc` |  |
+| E13a | G1 en rojo: Trivy bloquea la CVE de python-multipart | [E13a_20261213T194049Z.txt](E13a_20261213T194049Z.txt) | `c5034d9` | https://github.com/Andrew7480/reservasalud/actions/runs/49154547199 |
+| E13b | G1 y G2 en verde: cuatro checks superados | [E13b_20261213T195649Z.txt](E13b_20261213T195649Z.txt) | `0ca6cf2` | https://github.com/Andrew7480/reservasalud/actions/runs/49156079017 |
