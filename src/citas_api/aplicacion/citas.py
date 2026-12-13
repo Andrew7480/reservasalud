@@ -64,5 +64,5 @@ class ConsultarHistorial:
         self._repo = repo
 
     def __call__(self, telefono: str) -> list[Cita]:
-        tel = normalizar_telefono(telefono)
+        tel = telefono.replace(" ", "")
         return self._repo.historial(tel)
