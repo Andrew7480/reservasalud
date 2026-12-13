@@ -5,7 +5,182 @@ Las cifras que pide la guía se copian aquí; el anexo de evidencias las referen
 
 ## Sesión 1 (Partes 0 a C)
 
+### 1. Verificación de Entorno y Herramientas
+
+```bash
+$ python3 --version
+Python 3.12.3
+
+$ docker --version
+Docker version 29.8.0, build 88096ef
+
+$ docker compose version
+Docker Compose version v5.5.1
+
+$ make --version | head -1
+GNU Make 4.3
+
+$ docker ps -a --filter name=oralab-26ai
+CONTAINER ID   IMAGE                                                COMMAND                  CREATED       STATUS                    PORTS     NAMES
+1fccc756967a   container-registry.oracle.com/database/free:latest   "/bin/bash -c $SCRIP…"   6 weeks ago   Exited (137) 2 days ago             oralab-26ai
+```
+
+**Pregunta:** ¿Qué versión de Docker Compose tenéis y por qué la guía pide la 2.x o posterior?
+* **Versión detectada:** Docker Compose `v5.5.1` (plugin moderno V2+).
+* **Justificación:** La versión 1.x (`docker-compose`, script legacy en Python) fue discontinuada y llegó a su Fin de Vida (EOL) en julio de 2023. La versión 2.x o posterior está escrita en Go, se ejecuta nativamente como subcomando del CLI (`docker compose`), soporta la especificación Compose moderna (`compose.yaml`), ofrece mejor rendimiento, soporte para arquitecturas recientes y parches de seguridad activos.
+
+---
+
+### 2. Reglas de Negocio y Validación en `/docs` (Paso B.3)
+
+**Pruebas de rechazo realizadas en Swagger UI (`/docs` -> `POST /citas`):**
+1. **Especialidad inexistente** (`"especialidad": "traumatologia"`): Devuelve `422` con `{"detail": "Especialidad desconocida"}`.
+2. **Cita en fin de semana** (`"inicio": "2026-12-19T10:00:00"`, sábado): Devuelve `422` con `{"detail": "La consulta no abre en fin de semana"}`.
+3. **Hora fuera de intervalo de 15 min** (`"inicio": "2026-12-14T10:10:00"`): Devuelve `422` con `{"detail": "Las citas empiezan cada 15 minutos"}`.
+
+**Reglas de negocio extraídas de `src/citas_api/servicio_citas.py`:**
+
+*En el método `reservar`:*
+- La especialidad debe existir en el catálogo (`DURACIONES`) -> **HTTP 422**: `"Especialidad desconocida"`
+- El nombre del paciente y el teléfono no pueden estar vacíos -> **HTTP 422**: `"Faltan datos del paciente"`
+- El teléfono (sin espacios) debe tener al menos 9 dígitos (admitiendo `+` inicial) -> **HTTP 422**: `"Teléfono no válido"`
+- La fecha de inicio debe tener formato ISO 8601 válido -> **HTTP 422**: `"Fecha no válida"`
+- La fecha/hora de inicio no puede ser anterior al momento actual (`datetime.now()`) -> **HTTP 422**: `"No se puede reservar en el pasado"`
+- No se permiten reservas en sábado o domingo (`weekday() >= 5`) -> **HTTP 422**: `"La consulta no abre en fin de semana"`
+- Las citas deben empezar en múltiplos exactos de 15 minutos y 00 segundos -> **HTTP 422**: `"Las citas empiezan cada 15 minutos"`
+- El horario de inicio permitido es entre `08:00` y `19:30` inclusive -> **HTTP 422**: `"Fuera del horario de consulta"`
+- Si todos los profesionales de la especialidad ya tienen una cita activa a esa hora -> **HTTP 409**: `"No hay profesionales libres"`
+- **Duración (regla de cálculo):** `cardiologia` dura **45 minutos**; el resto de especialidades, **30 minutos**.
+
+*En el método `cancelar`:*
+- Si el `cita_id` no existe en la tabla `citas` -> **HTTP 404**: `"La cita no existe"`
+- Si la cita no está en estado `"activa"` -> **HTTP 409**: `"La cita ya estaba cancelada"`
+- Si la fecha/hora de inicio de la cita ya es anterior a `datetime.now()` -> **HTTP 409**: `"La cita ya ha pasado"`
+- Si faltan menos de 24 horas entre `datetime.now()` y el inicio de la cita -> **HTTP 409**: `"Solo se puede cancelar con 24 horas de antelación"`
+
+
+### 2. Política de uso de IA y Autoría
+
+**Pregunta:** ¿Qué diferencia hay, en la nota, entre copiar una función de una IA y declararlo bien, y dejar que un agente haga vuestros commits? ¿Por qué creéis que la política distingue así los dos casos?
+
+* **Diferencia en mi nota y evaluación:**
+  * **Copiar una función y declararla adecuadamente:** Entiendo la IA como una herramienta de apoyo y copiloto. Si copio una función, la audito, entiendo exactamente qué hace y la declaro de forma transparente en `docs/lab2-ia.md`, demuestro responsabilidad ética, transparencia y que sigo manteniendo el control sobre mi código.
+  * **Dejar que un agente haga mis commits:** Significa delegar por completo mi autoría y mi proceso de aprendizaje. Un `commit` representa mi firma e intención consciente como desarrollador; si dejo que un agente los haga automáticamente, invalido mi propia evaluación porque no hay garantía de que haya comprendido o validado los cambios introducidos.
+
+* **Por qué la política distingue ambos casos (mi punto de vista):**
+  1. **Herramienta de apoyo vs. Sustitución de mi aprendizaje:** Entiendo los problemas de la IA (como las alucinaciones) y que debe ser una herramienta, no alguien que me haga las tareas. No se trata solo de sacar una buena calificación, sino de aprender realmente.
+  2. **Mi pensamiento crítico y mi responsabilidad técnica:** La IA genera sugerencias que pueden contener fallos. Mi rol como estudiante e ingeniero es ser crítico, validar el código y responsabilizarme del resultado, en lugar de esperar que la IA resuelva todos mis problemas a ciegas.
+  3. **El significado del `commit` en Git:** Cada commit marca una decisión de arquitectura o funcionalidad tomada por mí. Permitir que un agente haga commits rompe la trazabilidad de mi aprendizaje y la reflexión detrás de cada cambio.
+  4. **Evolución de mi rol como ingeniero:** En la actualidad, como ingeniero debo evolucionar y adaptarme para trabajar junto a la IA, utilizándola con criterio propio, transparencia y sin perder el dominio sobre la solución.
+
+
+### 3. Diagrama de Relaciones y Dependencias entre Servicios
+
+**Imagen del diagrama de relaciones:**
+
+![Diagrama de relaciones](evidencias/lab2/capturas/DiagramaRelaciones.png)
+
+**Pregunta:** ¿Cuántas flechas rojas os han salido? ¿Qué significa eso para probar `reservar` sin arrancar Docker?
+
+- En el diagrama aparecen **3 flechas rojas** que salen desde `ServicioCitas` hacia el exterior: **PostgreSQL** (`create_engine`), el **servidor SMTP / Mailpit** (`smtplib.SMTP`) y el **reloj del sistema** (`datetime.now()`). Estas tres flechas representan dependencias externas (infraestructura y sistema operativo) que están fuertemente acopladas porque la propia clase las crea o invoca directamente en su interior.
+- Actualmente **no es posible** probar el método `reservar` de forma unitaria sin arrancar Docker (al menos PostgreSQL y Mailpit), ni tampoco controlar la hora del sistema para probar reglas temporales de forma determinista. Para poder aislarlas mediante dobles de prueba (fakes, spies y stubs), primero habrá que refactorizar el diseño hacia puertos y adaptadores aplicando inyección de dependencias.
+
+### 4. Analisis SonarQube Cloud
+
+**Imagen del analisis:**
+
+![Analisis sonar](evidencias/lab2/capturas/analisisSonar01.png)
+
+
+| Medida (dónde está) | Valor | Qué os dice |
+| :--- | :--- | :--- |
+| **Lines of Code** (Overview) | 431 | El proyecto es muy pequeño, propio de un prototipo inicial. Concentrar toda la lógica en tan pocas líneas indica un alto acoplamiento en un único archivo. |
+| **Maintainability rating y número de issues** (Overview) | Rating A (1.0) · 25 issues abiertos | Aunque obtiene la máxima calificación y los 25 *code smells* son leves a nivel local, esta métrica no detecta problemas arquitectónicos graves como la falta de pruebas o el acoplamiento. |
+| **Technical Debt** (Measures → Maintainability) | 36 min | SonarQube estima que corregir los 25 problemas de mantenibilidad costaría solo 36 minutos (modelo SQALE), una cifra baja que oculta el riesgo real de tocar el código sin red de seguridad. |
+| **Technical Debt Ratio** (Measures → Maintainability) | 0.3% (Rating A) | El coste de remediar la deuda supone apenas el 0,3% del esfuerzo estimado para reescribir el código desde cero (muy por debajo del límite del 5% para obtener la calificación A). |
+| **Security issues y Security Hotspots** (Overview) | 7 security issues (Rating E) · 0 security hotspots | La calificación **E** alerta de vulnerabilidades graves o críticas en el código (como inyección SQL o credenciales/configuraciones inseguras) que impiden llevar el servicio a producción sin corregirlas. |
+| **Duplications** (Overview) | 0.0% | No hay bloques de código duplicados según el umbral de SonarQube, aunque sí existe lógica repetida a pequeña escala (como abrir conexiones SMTP manualmente en varios métodos). |
+
+### 5. Complejidad Ciclomática $V(G)$ con Ruff (Paso C.2)
+
+**1. Cálculo de $V(G)$ para `ServicioCitas.cancelar`:**
+- **Fórmula:** $V(G) = P + 1$, donde $P$.
+- **Conteo:** Al revisar el código de `cancelar` en `src/citas_api/servicio_citas.py`, se encuentran exactamente **4 sentencias `if`** (comprobar si la cita existe, si está activa, si ya ha pasado y si faltan menos de 24 horas) y ningún bucle ni `except`.
+- **Resultado:** $V(G) = 4 + 1 = 5$. Esto implica que se necesitan como mínimo **5 casos de prueba** para recorrer todos sus caminos independientes (de los cuales hoy solo se pueden automatizar 3 de forma determinista porque los otros 2 dependen de `datetime.now()`).
+
+**2. Resultado real con Ruff y umbral propuesto:**
+- **Comprobación en `cancelar`:** Ruff confirma un valor de **$V(G) = 5$**, coincidiendo exactamente con el cálculo manual.
+```
+src/citas_api/servicio_citas.py:143:9: C901 `cancelar` is too complex (5 > 1)
+```
+- **Complejidad de `reservar`:** Ruff reporta un valor de **$V(G) = 13$**, superando el límite estándar de 10 debido a que concentra demasiadas validaciones, consultas SQL y envío de notificaciones en un solo método.
+```
+src/citas_api/servicio_citas.py:67:9: C901 `reservar` is too complex (13 > 1)
+```
+- **Umbral propuesto para código nuevo:** Establecer un límite máximo de **$V(G) \le 8$** (o como mucho **10**, el estándar de McCabe). Al dividir la lógica en casos de uso pequeños y reglas de dominio aisladas mediante arquitectura hexagonal, mantener funciones por debajo de 8 caminos facilita su lectura y garantiza que puedan probarse por completo con pocos tests unitarios.
+
+### 6. Análisis de Hotspots y Bus Factor (Paso C.3)
+
+| Archivo | Cambios (commits) | Suma de $V(G)$ de sus funciones | Cambios $\times V(G)$ |
+| :--- | :---: | :---: | :---: |
+| `src/citas_api/servicio_citas.py` | 10 | 23 | **230** |
+| `src/citas_api/main.py` | 3 | 5 | **15** |
+
+**Respuestas al diagnóstico del historial:**
+
+- **¿Qué archivo es el *hotspot* y por cuánto?**
+  El *hotspot* indiscutible es **`src/citas_api/servicio_citas.py`**, con una puntuación de **230 frente a 15** de `main.py`. Concentra tanto la mayor frecuencia de modificaciones como toda la complejidad ciclomática del sistema.
+- **¿Qué porcentaje de sus cambios hizo una sola persona y qué riesgo supone (*bus factor*)?**
+  **Marta Ruiz** realizó **8 de los 10 commits** sobre `servicio_citas.py`, lo que equivale al **80 %** de los cambios. Esto supone un ***bus factor* de 1**: casi todo el conocimiento funcional y técnico reside en una única persona; si abandona el equipo, nadie más comprende cómo mantener el archivo sin riesgo de romperlo.
+- **¿Cuántos de los 15 mensajes de commit siguen Conventional Commits?**
+  De los 15 commits del historial inicial del proyecto (`lab2-inicio`), solo **4** siguen el estándar Conventional Commits (`chore: punto de partida del Lab 2`, `feat(dominio): módulo agenda para la refactorización`, `docs: README` y `fix: cardiología dura 45 minutos`), mientras que los **11** restantes (73 %) son mensajes libres sin prefijo ni tipo (`hotfix horario...`, `wip justificantes`, `arreglo cancelar...`), lo que dificulta generar notas de versión automáticas o auditar qué tipo de cambios se introdujeron.
+
+### 7. Cálculo del Ratio de Deuda Técnica (Paso C.4)
+
+1. **Pregunta:** ¿Qué proporción del coste de escribir `citas-api` habría que invertir para eliminar su deuda técnica, y qué calificación le corresponde?
+2. **Datos:**
+   - $L = 431\text{ líneas}$ (Lines of Code medidas en SonarQube Cloud)
+   - $D = 36\text{ min}$ (Technical Debt / `sqale_index` de SonarQube Cloud)
+   - $c = 30\text{ min/línea}$ (coste de desarrollo estimado por línea en el modelo SQALE)
+3. **Fórmula:**
+   $$\text{Ratio} = \frac{D}{c \times L}$$
+4. **Sustitución:**
+   $$\text{Ratio} = \frac{36\text{ min}}{30\text{ min/línea} \times 431\text{ líneas}} = \frac{36}{12\,930} \approx 0,002784 = 0,28\% \approx 0,3\%$$
+5. **Comprobación de sentido:** El resultado redondeado (**0,3 %**) coincide exactamente con el *Technical Debt Ratio* (`sqale_debt_ratio`) reportado por SonarQube Cloud en la evidencia E4, y al ser inferior al 5 %, le corresponde la calificación **A**.
+6. **Interpretación y decisión:** Aunque la calificación de mantenibilidad es **A** (0,3 % de deuda), no refleja en absoluto el miedo real del equipo a modificar este código. El modelo SQALE de SonarQube solo suma problemas locales de estilo o *code smells* sencillos, pero ignora riesgos estructurales críticos: la ausencia total de pruebas automáticas, el fuerte acoplamiento en un único archivo *hotspot* (`servicio_citas.py`, $V(G)=23$), un *bus factor* de 1 (80 % de cambios de una sola persona) y vulnerabilidades graves de seguridad (Rating E). Un sistema pequeño y mal diseñado puede sacar una A en mantenibilidad y aun así ser peligroso de tocar.
+
+### 8. Vulnerabilidad de Inyección SQL y Security Advisory (Paso C.5)
+
+**Cálculo de severidad CVSS 3.1 (`CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N` → 7.5 High):**
+- **Attack Vector (AV): Network (N):** La vulnerabilidad es explotable de forma remota a través de la API HTTP sin necesidad de acceso local.
+- **Attack Complexity (AC): Low (L):** No requiere condiciones especiales ni preparación compleja; basta con enviar una cadena manipulada en la URL.
+- **Privileges Required (PR): None (N):** El endpoint `/pacientes/{telefono}/citas` es accesible sin autenticación previa.
+- **User Interaction (UI): None (N):** El atacante ejecuta la petición directamente contra la API sin intervención de otro usuario.
+- **Scope (S): Unchanged (U):** El impacto se limita al ámbito de los datos gestionados por la base de datos de `citas-api`.
+- **Confidentiality (C): High (H):** Permite extraer todas las citas y datos médicos de todos los pacientes almacenados en la tabla `citas`.
+- **Integrity (I): None (N):** La consulta vulnerable es un `SELECT` de solo lectura (aunque según el motor podría encadenarse, el impacto directo demostrado es lectura total).
+- **Availability (A): None (N):** No provoca denegación de servicio ni borrado directo en el escenario probado.
+
+**Respuestas a las preguntas del Paso C.5:**
+- **Severidad asignada y plazo de corrección:** Se ha asignado severidad **Alta (7.5 CVSS 3.1)**. Según el plan de calidad de ReservaSalud, una vulnerabilidad alta debe corregirse en un plazo máximo de **7 días** (frente a 48 horas para una crítica).
+- **¿La detectó SonarQube en C.1 y cómo la clasificó?**
+  Sí, SonarQube Cloud la detectó en el análisis inicial mediante análisis de flujo de datos (*taint analysis*), rastreando la entrada desde el parámetro `telefono` de `main.py` hasta la consulta SQL en `src/citas_api/servicio_citas.py` (línea 184). La clasificó como un problema de **Seguridad (Vulnerability)** bajo la regla **`pythonsecurity:S3649`** (*Database queries should not be vulnerable to injection attacks*) con severidad **Blocker** (impacto máximo en seguridad) y un esfuerzo estimado de corrección de **30 minutos**.
+
 ## Sesión 2 (Partes D a F)
+
+### 1. Requisitos de Calidad Medibles (ISO/IEC 25010)
+
+A partir del diagnóstico de la Parte C y del estándar ISO/IEC 25010, se establecen los siguientes requisitos cuantificables para el servicio `citas-api`:
+
+| ID | Característica ISO/IEC 25010 | Métrica y Umbral Objetivo | Instrumento y Puerta de Control |
+| :--- | :--- | :--- | :--- |
+| **RC-1** | **Seguridad** · Confidencialidad e Integridad | **0** vulnerabilidades altas o críticas abiertas más allá del plazo fijado en §8 (48 h críticas, 7 días altas) y **0** *security hotspots* sin revisar. | Semgrep y Trivy en **G1**; SonarQube Cloud (Quality Gate) en **G2**. |
+| **RC-2** | **Mantenibilidad** · Modularidad | **0** contratos de arquitectura hexagonal rotos en `main` (el dominio no importa infraestructura ni frameworks). | `import-linter` en **G0** (pre-commit) y **G1** (CI). |
+| **RC-3** | **Mantenibilidad** · Analizabilidad y Modificabilidad | Ratio de deuda técnica (SQALE) **< 5,0 %** (Rating A) y complejidad ciclomática **$V(G) \le 8$** en toda función o método nuevo. | Ruff (`C901`) en **G0** y **G1**; SonarQube Cloud en **G2**. |
+| **RC-4** | **Mantenibilidad** · Reusabilidad | Densidad de líneas duplicadas **< 3,0 %** en código nuevo y general. | SonarQube Cloud en **G2**. |
+| **RC-5** | **Fiabilidad** · Madurez y Tolerancia a fallos | **100 %** de las pruebas automáticas (unitarias, arquitectura y caracterización) pasando en cada cambio y **0** *bugs* abiertos en SonarQube. | `pytest` en **G0** y **G1**; SonarQube Cloud en **G2**. |
+| **RC-6** | **Mantenibilidad** · Capacidad de ser probado (*Testability*) | Cobertura de líneas en la capa de `dominio` **$\ge 85\%$** (y $\ge 80\%$ en código nuevo), con el reloj desacoplado mediante puerto `Reloj`. | `pytest --cov` en **G1**; SonarQube Cloud en **G2**. |
+
 
 ## Sesión 3 (Partes G y H)
 
