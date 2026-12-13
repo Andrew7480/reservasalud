@@ -30,3 +30,4 @@
 | E14b | G3: la fusión sin aprobación se rechaza | [E14b_20261213T202024Z.txt](E14b_20261213T202024Z.txt) | `b54b5b4` |  |
 | E14c | G3: estado del PR sin aprobación | [E14c_20261213T202025Z.txt](E14c_20261213T202025Z.txt) | `b54b5b4` |  |
 >>>>>>> Stashed changes
+| E15 | Release v1.0.0 con notas y paquete de evidencias | [E15_20261213T203618Z.txt](E15_20261213T203618Z.txt) | `61367f5` |  |
