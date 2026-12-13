@@ -11,3 +11,4 @@
 | E7a | Prueba de inyección SQL en rojo antes de corregir | [E7a_20261213T164805Z.txt](E7a_20261213T164805Z.txt) | `90284ce` |  |
 | E7b | Prueba de inyección SQL en verde tras la consulta parametrizada | [E7b_20261213T165424Z.txt](E7b_20261213T165424Z.txt) | `90284ce` |  |
 | E6 | Suite de caracterización completa en verde | [E6_20261213T165431Z.txt](E6_20261213T165431Z.txt) | `90284ce` |  |
+| E8 | Revisión de código realizada por IA sobre servicio_citas.py | [E8_revision-ia.md](E8_revision-ia.md) | `90284ce` |  |
