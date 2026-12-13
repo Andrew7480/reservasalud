@@ -1,4 +1,4 @@
-# Plan de ACS · ReservaSalud · v0.1
+# Plan de ACS · ReservaSalud · v1.0.0
 
 <!--
 Estructura de las diapositivas 3.8.3 (contenido mínimo de cada sección) y 3.8.4
@@ -12,6 +12,7 @@ Cada cambio de este plan se hace por Pull Request, como el código.
 |---|---|---|---|
 | 0.0 | — | — | Plantilla vacía |
 | 0.1 | 2026-12-13 | E008 (Andrew7480) | Primera versión operativa (Lab 2): alcance y requisitos ISO/IEC 25010, marco normativo, roles y CODEOWNERS, DoD, estrategia inicial de pruebas, Quality Gates G0–G3, política de seguridad y dependencias, línea base de métricas y gestión de riesgos. |
+| 1.0.0 | 2026-12-13 | E008 (Andrew7480) | Cierre del Lab 2: Quality Gates G0–G3 marcados como implantados con evidencias (E12–E14), arquitectura hexagonal verificada, inyección SQL remediada y métricas v1.0.0 registradas. |
 
 ---
 
@@ -76,7 +77,7 @@ Dado el historial inicial del proyecto (donde una sola desarrolladora concentrab
 ## 5. Estándares y Definition of Done · Lab 2
 
 **Estándares técnicos y de gestión:**
-- **Estilo y formato:** Cumplimiento estricto de las reglas de **Ruff** (`pyproject.toml`), nombres descriptivos en español consistente con el dominio y separación limpia de capas según arquitectura hexagonal (`dominio`, `aplicacion`, `infraestructura`).
+- **Estilo y formato:** Cumplimiento estricto de las reglas de **Ruff** (`pyproject.toml`), nombres descriptivos en español consistente con el dominio y separación limpia de capas según arquitectura hexagonal (`dominio`, `aplicacion`, `adaptadores`, `api`).
 - **Control de versiones:** Ramas cortas (`feat/...`, `fix/...`, `refactor/...`, `docs/...`) creadas desde `main`. Los mensajes de commit deben seguir **Conventional Commits** (`feat:`, `fix:`, `refactor:`, `test:`, `docs:`, `ci:`, `chore:`).
 - **Declaración de uso de IA:** Todo uso de herramientas de IA generativa en código, pruebas o documentación debe registrarse en `docs/lab2-ia.md` y verificarse mediante revisión humana.
 
@@ -86,7 +87,7 @@ Un PR solo puede fusionarse a `main` si cumple todos estos criterios:
 2. Pruebas unitarias, de caracterización y de arquitectura pasando al 100 % sin depender del reloj real (`datetime.now()` desacoplado).
 3. Sin errores de estilo ni funciones nuevas con complejidad ciclomática $V(G) > 8$.
 4. Todas las comprobaciones automáticas de CI (**G1**) y el Quality Gate de SonarQube Cloud (**G2**) en estado `PASS`.
-5. Plantilla de Pull Request completada y revisión aprobada por un `CODEOWNER` distinto del autor (o autoverificada con evidencia cuando se trabaja en solitario en laboratorio).
+5. Plantilla de Pull Request completada y revisión aprobada por un `CODEOWNER` distinto del autor.
 
 ---
 
@@ -102,15 +103,15 @@ Un PR solo puede fusionarse a `main` si cumple todos estos criterios:
 
 ## 7. Quality Gates · Lab 2 (G0–G3), Lab 3 (G5), Lab 4 (G4), Lab 5 (G6)
 
-| Gate | Momento | Criterio y Umbral | Acción | Responsable | Evidencia / Herramienta |
-| :--- | :--- | :--- | :---: | :--- | :--- |
-| **G0** | Pre-commit / Pre-push (local) | Formato y lint Ruff limpios, $V(G) \le 8$, `import-linter` sin infracciones y `pytest` en verde. | **Hard** (bloquea commit/push local) | Desarrollador | `.pre-commit-config.yaml` (E3) |
-| **G1** | Pull Request / Push en CI | `ruff check`, `lint-imports`, `pytest` (unidad + arquitectura + caracterización), Semgrep (SAST) y Trivy (SCA) sin hallazgos bloqueantes. | **Hard** (bloquea merge en GitHub) | CI / Revisor | `.github/workflows/ci.yml` |
-| **G2** | Análisis estático en PR / `main` | Quality Gate de SonarQube Cloud: 0 nuevas vulnerabilidades, 0 nuevos *bugs*, deuda técnica < 5 % (Rating A), duplicación < 3 %. | **Hard** (bloquea merge si falla el QG) | SonarQube / Revisor | SonarQube Cloud (E4) |
-| **G3** | Revisión de código y seguridad | Plantilla de PR completa, revisión de código aprobada y 0 *Security Advisories* críticos vencidos. | **Hard** (branch protection) | `CODEOWNERS` | GitHub PR & Advisories |
-| **G4** | Pre-despliegue / Build imagen | *Pendiente de definir en Lab 4.* | — | — | — |
-| **G5** | Calidad profunda de pruebas | *Pendiente de definir en Lab 3 (mutación).* | — | — | — |
-| **G6** | Post-despliegue / Producción | *Pendiente de definir en Lab 5 (SLO/error budget).* | — | — | — |
+| Gate | Momento | Criterio y Umbral | Estado | Acción | Responsable | Evidencia / Herramienta |
+| :--- | :--- | :--- | :---: | :---: | :--- | :--- |
+| **G0** | Pre-commit / Pre-push (local) | Formato y lint Ruff limpios, $V(G) \le 8$, detección de secretos con Gitleaks e `import-linter` sin infracciones. | **implantado** | **Hard** (bloquea commit local) | Desarrollador | `.pre-commit-config.yaml` · Evidencias `E12a` (Gitleaks) y `E12b` (`import-linter`) |
+| **G1** | Pull Request / Push en CI | `ruff check`, `lint-imports`, `pytest` (41 pruebas), Semgrep (SAST) y Trivy (SCA) sin hallazgos bloqueantes. | **implantado** | **Hard** (bloquea merge en GitHub) | CI / Revisor | `.github/workflows/calidad.yml` · Checks `G1 · Build, estilo, arquitectura y pruebas`, `G1 · SAST (Semgrep)` y `G1 · SCA (Trivy)` · Evidencias `E13a`, `E13b` y `E14a` |
+| **G2** | Análisis estático en PR / `main` | Quality Gate de SonarQube Cloud: 0 nuevas vulnerabilidades, 0 nuevos *bugs*, deuda técnica < 5 % (Rating A), duplicación < 3 %. | **implantado** | **Hard** (bloquea merge si falla el QG) | SonarQube / Revisor | `sonar-project.properties` · Check `G2 · SonarQube Cloud (Sonar way)` |
+| **G3** | Revisión de código y seguridad | Plantilla de PR completa, 1 aprobación obligatoria de `CODEOWNERS` y 0 *Security Advisories* críticos vencidos. | **implantado** | **Hard** (branch protection) | `CODEOWNERS` | `.github/CODEOWNERS` y Ruleset `main protegida` · Evidencias `E14b` y `E14c` |
+| **G4** | Pre-despliegue / Build imagen | *Pendiente de definir en Lab 4.* | pendiente | — | — | — |
+| **G5** | Calidad profunda de pruebas | *Pendiente de definir en Lab 3 (mutación).* | pendiente | — | — | — |
+| **G6** | Post-despliegue / Producción | *Pendiente de definir en Lab 5 (SLO/error budget).* | pendiente | — | — | — |
 
 ---
 
@@ -121,7 +122,7 @@ Un PR solo puede fusionarse a `main` si cumple todos estos criterios:
   - Las dependencias directas se declaran en `requirements.in` y se fijan con versiones exactas y hashes en `requirements.txt` mediante `pip-compile`.
   - **Dependabot** revisa semanalmente actualizaciones de `pip` y `github-actions` abriendo PRs automáticos verificados por CI.
   - **Trivy** audita las dependencias en busca de CVE conocidos en cada PR.
-- **Gestión de vulnerabilidades y divisación privada:** Ninguna vulnerabilidad se reporta en Issues públicos; se documentan mediante **GitHub Private Security Advisories** con puntuación CVSS 3.1 hasta su corrección y publicación coordinada.
+- **Gestión de vulnerabilidades y divulgación privada:** Ninguna vulnerabilidad se reporta en Issues públicos; se documentan mediante **GitHub Private Security Advisories** con puntuación CVSS 3.1 hasta su corrección y publicación coordinada.
 - **Plazos máximos de corrección (SLA de seguridad):**
 
 | Severidad (CVSS 3.1) | Plazo máximo de remediación | Acción exigida |
@@ -153,22 +154,20 @@ Un PR solo puede fusionarse a `main` si cumple todos estos criterios:
 
 ---
 
-## 12. Métricas e informes · Lab 2 (línea base) y Lab 5
+## 12. Métricas e informes · Lab 2 (v0.1 vs v1.0.0) y Lab 5
 
-**Línea base inicial del proyecto (`main`, commit base antes de refactorización, Evidencias E4 y E5):**
+**Comparativa entre la línea base inicial (`v0.1`, Evidencias E4 y E5) y el cierre del Lab 2 (`v1.0.0`):**
 
-| Métrica | Valor Línea Base (v0.1) | Estado / Diagnóstico |
-| :--- | :---: | :--- |
-| **Lines of Code (`ncloc`)** | 431 | Código concentrado en un único módulo (`servicio_citas.py`). |
-| **Maintainability Rating / Issues** | Rating A (1.0) · 25 issues | Aparentemente limpio a nivel local, pero sin separación de capas. |
-| **Technical Debt (`sqale_index`)** | 36 min | Subestima el coste real de cambio por ausencia de pruebas. |
-| **Technical Debt Ratio** | 0,3 % | Muy por debajo del 5 %, pero engañoso ante el acoplamiento estructural. |
-| **Security Vulnerabilities / Rating** | 7 issues · **Rating E** | Incluye inyección SQL `Blocker` (`pythonsecurity:S3649`, CVSS 7.5). |
-| **Security Hotspots** | 0 | Sin puntos de revisión manual pendientes en SonarQube. |
-| **Duplicated Lines Density** | 0,0 % | Sin bloques duplicados detectados por encima del umbral. |
-| **Complejidad Ciclomática máxima $V(G)$** | 13 (`reservar`) / 5 (`cancelar`) | `reservar` supera el umbral recomendado ($\le 8$–$10$). |
-| **Puntuación Hotspot máxima** | 230 (`servicio_citas.py`) | 10 commits $\times \sum V(G)=23$ (15 veces mayor que `main.py`). |
-| **Bus Factor** | 1 (80 % de un autor) | 8 de 10 commits en el archivo crítico pertenecen a una sola persona. |
+| Métrica | Línea Base (v0.1) | Cierre Lab 2 (v1.0.0) | Estado / Diagnóstico v1.0.0 |
+| :--- | :---: | :---: | :--- |
+| **Complejidad Ciclomática máxima $V(G)$ (Ruff)** | 13 (`reservar`) | **8** (`validar_solicitud`) | Cumple el umbral objetivo ($V(G) \le 8$) en todo el código fuente. |
+| **Número de pruebas automáticas (`pytest`)** | 0 | **41** (`41 passed`) | Cobertura de unidad, caracterización, arquitectura e integración/seguridad. |
+| **Vulnerabilidades altas/críticas (Trivy / Semgrep)** | 7 issues · **Rating E** | **0** | Inyección SQL (CWE-89) remediada con consultas parametrizadas; SAST y SCA en verde. |
+| **Technical Debt Ratio (SonarQube Cloud)** | 0,3 % | **[0,0 %]** *(pon el % exacto de SonarQube)* | Rating A (< 5,0 % objetivo) con arquitectura hexagonal desacoplada. |
+| **Contratos de arquitectura (`import-linter`)** | No verificados | **0 infracciones** | `dominio` aislado sin dependencias de `fastapi`, `sqlalchemy` ni `smtplib`. |
+| **Security Hotspots pendientes (SonarQube)** | 0 | **0** | Sin puntos de revisión manual sin atender. |
+| **Duplicated Lines Density** | 0,0 % | **0,0 %** | Muy por debajo del umbral del 3,0 %. |
+| **Bus Factor y gobernanza** | 1 (80 % de un autor) | **> 1** (`CODEOWNERS` + Ruleset) | Revisión obligatoria en `main` mediante PR y 4 checks requeridos. |
 
 *(En el Lab 5 se añadirán los paneles periódicos de seguimiento en producción).*
 
@@ -178,16 +177,16 @@ Un PR solo puede fusionarse a `main` si cumple todos estos criterios:
 
 | ID | Riesgo de calidad identificado | Probabilidad | Impacto | Estrategia de mitigación |
 | :--- | :--- | :---: | :---: | :--- |
-| **R-1** | **Exposición de datos médicos por inyección SQL** en `/pacientes/{telefono}/citas` (CWE-89, CVSS 7.5). | Alta | Crítico | Sustituir f-strings SQL por consultas parametrizadas (`:t`), añadir test de regresión de seguridad y validar en CI con Semgrep/SonarQube. |
-| **R-2** | **Regresiones funcionales al refactorizar** el monolito `servicio_citas.py` sin red de pruebas previa. | Alta | Alto | Ejecutar batería de pruebas de caracterización antes de mover código y migrar incrementalmente hacia arquitectura hexagonal. |
-| **R-3** | **Pruebas intermitentes (*flaky tests*)** por acoplamiento directo a `datetime.now()` en reglas de 24 h y fechas pasadas. | Media | Alto | Extraer puerto `Reloj` en `dominio` e inyectar un `RelojFijo` determinista en todas las pruebas unitarias. |
-| **R-4** | **Pérdida de conocimiento técnico (*Bus Factor* = 1)** tras concentrarse el 80 % de cambios en una persona. | Media | Alto | Documentar reglas en `dominio`, exigir revisiones cruzadas de PR mediante `CODEOWNERS` y mantener `PLAN-ACS.md` actualizado. |
-| **R-5** | **Degradación arquitectónica progresiva** (volver a mezclar SQL o SMTP dentro de la lógica de negocio). | Media | Medio | Blindar las fronteras de paquetes con `import-linter` en las puertas **G0** (local) y **G1** (CI). |
+| **R-1** | **Exposición de datos médicos por inyección SQL** en `/pacientes/{telefono}/citas` (CWE-89, CVSS 7.5). | Baja *(mitigado)* | Crítico | Consultas parametrizadas (`:t`), test de regresión de seguridad y validación continua en CI con Semgrep/SonarQube. |
+| **R-2** | **Regresiones funcionales al refactorizar** el monolito `servicio_citas.py`. | Baja *(mitigado)* | Alto | Batería de 41 pruebas (caracterización, unidad, arquitectura e integración) ejecutada en cada PR. |
+| **R-3** | **Pruebas intermitentes (*flaky tests*)** por acoplamiento directo a `datetime.now()`. | Baja *(mitigado)* | Alto | Puerto `Reloj` en `dominio` con `RelojFijo` determinista en las pruebas unitarias. |
+| **R-4** | **Pérdida de conocimiento técnico (*Bus Factor* = 1)** tras concentrarse el 80 % de cambios en una persona. | Media | Alto | Reglas separadas en `dominio`, revisión cruzada obligatoria mediante `CODEOWNERS` y `PLAN-ACS.md` actualizado. |
+| **R-5** | **Degradación arquitectónica progresiva** (volver a mezclar SQL o SMTP dentro de la lógica de negocio). | Baja *(mitigado)* | Medio | Fronteras de paquetes blindadas con `import-linter` en las puertas **G0** (local) y **G1** (CI). |
 
 ---
 
 ## 14. Mejora continua y revisión · Lab 2
 
-- **Frecuencia de revisión:** Este Plan de ACS se revisa al cierre de cada hito o laboratorio del proyecto (v0.1 en Lab 2, continuando en Labs 3, 4 y 5), tras cualquier incidente de seguridad de severidad Alta o Crítica, o cuando se incorpore una nueva tecnología o requisito normativo.
+- **Frecuencia de revisión:** Este Plan de ACS se revisa al cierre de cada hito o laboratorio del proyecto (v1.0.0 en Lab 2, continuando en Labs 3, 4 y 5), tras cualquier incidente de seguridad de severidad Alta o Crítica, o cuando se incorpore una nueva tecnología o requisito normativo.
 - **Proceso de actualización y aprobación:** Cualquier modificación sobre `docs/quality/PLAN-ACS.md` debe proponerse mediante Pull Request en una rama dedicada (`docs/plan-acs-vX.Y`), verificarse en CI y aprobarse por los `CODEOWNERS` del repositorio, incrementando el número de versión y registrando el resumen de cambios en la tabla inicial del documento.
 - **Trazabilidad:** El historial completo de revisiones, discusiones de PR y evidencias de cumplimiento de puertas queda almacenado de forma inmutable en el historial de Git y en `docs/evidencias/`.
