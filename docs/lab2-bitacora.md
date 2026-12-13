@@ -215,4 +215,18 @@ A partir del diagnóstico de la Parte C y del estándar ISO/IEC 25010, se establ
 
 ## Sesión 3 (Partes G y H)
 
+## Parte G · Refactorización a arquitectura hexagonal
+
+### Paso G.2 — El dominio: errores, modelos y puertos
+
+* **¿Qué tres «flechas rojas» de nuestro mapa de la Parte B se han convertido en puertos?**
+    1. **Persistencia en PostgreSQL (`SQLAlchemy` / `create_engine`)** $\rightarrow$ puerto **`RepositorioCitas`**: abstrae la consulta de profesionales por especialidad, la comprobación de disponibilidad, el guardado/actualización de citas y la lectura del historial por teléfono, eliminando las consultas SQL directas desde la lógica de negocio.
+    2. **Pasarela de avisos SMS (`smtplib.SMTP` / `EmailMessage`)** $\rightarrow$ puerto **`NotificadorSms`**: desacopla la construcción y el envío de notificaciones (confirmación y cancelación de cita) del protocolo SMTP y de la red.
+    3. **Reloj del sistema (`datetime.now()`)** $\rightarrow$ puerto **`Reloj`**: encapsula la obtención de la fecha y hora actual (`ahora() -> datetime`), evitando que el dominio dependa directamente del estado global del sistema operativo.
+
+* **¿Por qué el reloj es un puerto y no una simple llamada a `datetime.now()`?**
+  Porque `datetime.now()` es una dependencia implícita y no determinista con el exterior (el reloj del sistema operativo). Si el dominio lo invoca directamente:
+    1. **Imposibilita las pruebas unitarias deterministas:** reglas como impedir reservas en el pasado o exigir al menos **24 horas de antelación** para cancelar (que en la Parte E quedó sin poder probarse de forma fiable) pasan a depender de la hora real en que se ejecute `pytest`, provocando pruebas frágiles (*flaky*) o lentas.
+    2. **Viola el Principio de Inversión de Dependencias (DIP):** al convertirlo en el puerto `Reloj`, en producción se inyecta `RelojSistema` (que delega en `datetime.now()`) y en las pruebas unitarias se inyecta un `RelojFijo` con una hora controlada, permitiendo verificar en milisegundos los valores límite exactos (p. ej., 23 h 59 min frente a 24 h 00 min) sin tocar la lógica del dominio.
+
 ## Sesión 4 (Partes I y J)
