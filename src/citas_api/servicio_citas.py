@@ -173,14 +173,15 @@ class ServicioCitas:
         s.send_message(msg)
         s.quit()
 
-    def historial(self, telefono):
+    def historial(self, telefono: str) -> list[dict]:
         tel = telefono.replace(" ", "")
         with self.engine.connect() as conn:
             filas = conn.execute(
                 text(
-                    "SELECT id, profesional_id, especialidad, inicio, fin, estado FROM citas"
-                    f" WHERE telefono = '{tel}' ORDER BY inicio"
-                )
+                    "SELECT id, profesional_id, paciente, telefono, especialidad, inicio, fin, estado"
+                    " FROM citas WHERE telefono = :t ORDER BY inicio"
+                ),
+                {"t": tel},
             ).all()
             resultado = []
             for f in filas:

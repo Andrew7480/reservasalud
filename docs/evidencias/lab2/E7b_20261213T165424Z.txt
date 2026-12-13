@@ -1,0 +1,18 @@
+== EVIDENCIA E7b · alumno=E008 · repo=Andrew7480/reservasalud · rama=fix/inyeccion-historial · commit=90284ce · hora=2026-12-13T16:54:24Z
+== QUÉ DEMUESTRA: Prueba de inyección SQL en verde tras la consulta parametrizada
+== ORDEN: pytest -m caracterizacion -k inyeccion -v
+
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-9.2.0, pluggy-1.7.0 -- /home/andrew/reservasalud/.venv/bin/python3
+cachedir: .pytest_cache
+rootdir: /home/andrew/reservasalud
+configfile: pyproject.toml
+testpaths: tests
+plugins: platformdirs-4.14.10, anyio-4.16.0, cov-7.1.0
+collecting ... collected 34 items / 33 deselected / 1 selected
+
+tests/caracterizacion/test_seguridad.py::test_historial_no_es_vulnerable_a_inyeccion_sql PASSED [100%]
+
+======================= 1 passed, 33 deselected in 2.61s =======================
+
+== CÓDIGO DE SALIDA: 0
